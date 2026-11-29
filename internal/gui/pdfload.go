@@ -31,7 +31,9 @@ type pdfPreview struct {
 
 func (a *App) activePDF() *pdfPreview {
 	if a.activeTab != nil {
-		return a.activeTab.pdf
+		if preview := a.activeTab.pdf; preview != nil && preview.Viewer != nil {
+			return preview
+		}
 	}
 	return nil
 }
@@ -69,7 +71,12 @@ func (a *App) activatePDF(tab *fileTab) {
 				}
 			}
 		}
-		p.Viewer = pdf.NewViewer(a.win, options)
+		pdfViewer, err := pdf.NewViewer(a.win, options)
+		if err != nil {
+			a.notify("无法创建 PDF 查看器：" + err.Error())
+			return
+		}
+		p.Viewer = pdfViewer
 		p.OnChange(func(state pdf.State) { p.stateChanged(a.ctx, state) })
 		if p.file != nil {
 			a.restoreTypstPDF(tab)
